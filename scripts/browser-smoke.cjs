@@ -63,6 +63,8 @@ async function checkOverflow(page, width, height) {
         await page.getByRole("button", { name: "환불 요청 제출", exact: true }).click();
         await page.getByText("환불 요청 검토 중", { exact: true }).waitFor();
         assert.equal(await page.getByRole("button", { name: "환불 요청", exact: true }).count(), 0);
+        await page.getByRole("button", { name: "알림 닫기", exact: true }).click();
+        await page.getByRole("button", { name: "알림 닫기", exact: true }).waitFor({ state: "hidden" });
         await page.getByRole("button", { name: "내 라이브러리", exact: true }).click();
         await page.getByRole("button", { name: "내 손으로 만드는 첫 번째 도자기", exact: true }).click();
         await page.getByRole("button", { name: "본편 시청", exact: true }).click();
@@ -77,6 +79,11 @@ async function checkOverflow(page, width, height) {
         await page.waitForFunction(() => document.querySelector("video")?.currentTime > 10);
         await page.getByRole("button", { name: "1×", exact: true }).click();
         assert.equal(await video.evaluate((element) => element.playbackRate), 1.25);
+        await page.waitForFunction(() => {
+            const media = document.querySelector("video");
+            return media && !media.seeking && !media.paused && media.readyState >= 3;
+        });
+        await page.getByRole("progressbar").waitFor({ state: "hidden" });
         await page.screenshot({ path: resolve(output, "playback.png") });
         await page.getByRole("button", { name: "탐색", exact: true }).click();
         await page.getByRole("button", { name: "Change language", exact: true }).click();
@@ -101,6 +108,8 @@ async function checkOverflow(page, width, height) {
         await page.getByRole("button", { name: "로그아웃", exact: true }).click();
         await login(page, "admin@pickview.demo");
         await page.getByRole("button", { name: "운영 관리", exact: true }).click();
+        await page.getByRole("button", { name: "업로드 영상 확인", exact: true }).first().waitFor();
+        await page.screenshot({ path: resolve(output, "moderation.png") });
         await page.getByRole("button", { name: "업로드 영상 확인", exact: true }).first().click();
         await page.locator("video").waitFor();
         await page.locator("video").evaluate(async (element) => {
@@ -108,7 +117,7 @@ async function checkOverflow(page, width, height) {
             await element.play();
         });
         await page.waitForFunction(() => document.querySelector("video")?.currentTime > 1);
-        await page.screenshot({ path: resolve(output, "moderation.png") });
+        await page.screenshot({ path: resolve(output, "moderation-playback.png") });
         assert.deepEqual(errors, []);
         console.log("PASS browser registration, cart, purchase, explicit refund request, playback, seek, speed, locale, responsive layout, account switch and moderation");
     } finally {
